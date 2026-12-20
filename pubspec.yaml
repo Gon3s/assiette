@@ -10,7 +10,7 @@ dependencies:
   # Sauvegarde/restauration cloud (US-26)
   archive: ^4.5.2
   collection: ^1.19.1
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ">=1.0.8 <3.0.0"
   # Base locale (SQLite)
   drift: ^2.35.2
   drift_flutter: ^0.3.0
@@ -19,7 +19,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Notifications locales
-  flutter_local_notifications: ^22.0.0
+  flutter_local_notifications: ">=22.0.0 <24.0.0"
   flutter_localizations:
     sdk: flutter
   flutter_native_splash: ^2.4.8
