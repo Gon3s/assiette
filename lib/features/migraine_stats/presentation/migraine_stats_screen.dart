@@ -126,58 +126,100 @@ class _StatsBody extends ConsumerWidget {
   }
 }
 
+/// Grid whose rows grow with their tallest card. Falls back from two columns to
+/// one when the text is too large for a value to fit without breaking a word.
 class _MetricsGrid extends StatelessWidget {
   const _MetricsGrid({required this.stats});
+
+  static const double _spacing = Sizes.p8;
+
+  /// Sets the height of a card as long as its content fits.
+  static const double _minHeightAspectRatio = 1.45;
+
+  /// Room for the longest unbreakable value, such as `10.0/10`, relative to its
+  /// font size.
+  static const double _minValueWidthFactor = 3.5;
 
   final MigraineStats stats;
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: Sizes.p8,
-      crossAxisSpacing: Sizes.p8,
-      childAspectRatio: 1.45,
-      children: [
-        _MetricCard(
-          icon: Icons.bolt,
-          accent: AppColors.alert,
-          value: stats.migraineCount.toString(),
-          label: s.migraineStatsCrisesLabel,
-        ),
-        _MetricCard(
-          icon: Icons.calendar_today_outlined,
-          accent: AppColors.warning,
-          value: stats.migraineDays.toString(),
-          label: s.migraineStatsDaysLabel,
-        ),
-        _MetricCard(
-          icon: Icons.schedule,
-          accent: AppColors.primary,
-          value: _formatDuration(s, stats.averageDuration),
-          label: s.migraineStatsAverageDurationLabel,
-        ),
-        _MetricCard(
-          icon: Icons.show_chart,
-          accent: AppColors.turquoise,
-          value: stats.averageMaximumIntensity == null
-              ? s.migraineStatsNotAvailable
-              : s.migraineStatsIntensityValue(
-                  stats.averageMaximumIntensity!.toStringAsFixed(1),
+    final cards = [
+      _MetricCard(
+        icon: Icons.bolt,
+        accent: AppColors.alert,
+        value: stats.migraineCount.toString(),
+        label: s.migraineStatsCrisesLabel,
+      ),
+      _MetricCard(
+        icon: Icons.calendar_today_outlined,
+        accent: AppColors.warning,
+        value: stats.migraineDays.toString(),
+        label: s.migraineStatsDaysLabel,
+      ),
+      _MetricCard(
+        icon: Icons.schedule,
+        accent: AppColors.primary,
+        value: _formatDuration(s, stats.averageDuration),
+        label: s.migraineStatsAverageDurationLabel,
+      ),
+      _MetricCard(
+        icon: Icons.show_chart,
+        accent: AppColors.turquoise,
+        value: stats.averageMaximumIntensity == null
+            ? s.migraineStatsNotAvailable
+            : s.migraineStatsIntensityValue(
+                stats.averageMaximumIntensity!.toStringAsFixed(1),
+              ),
+        label: s.migraineStatsAverageIntensityLabel,
+      ),
+      _MetricCard(
+        icon: Icons.medication_outlined,
+        accent: AppColors.primary,
+        value: stats.medicationDays.toString(),
+        label: s.migraineStatsMedicationDaysLabel,
+        supporting: s.migraineStatsIntakeCount(stats.medicationIntakeCount),
+      ),
+    ];
+
+    final valueFontSize = MediaQuery.textScalerOf(
+      context,
+    ).scale(Theme.of(context).textTheme.headlineSmall?.fontSize ?? 24);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final halfWidth = (constraints.maxWidth - _spacing) / 2;
+        final fitsTwoColumns =
+            halfWidth - _MetricCard.padding * 2 >=
+            valueFontSize * _minValueWidthFactor;
+        final columns = fitsTwoColumns ? 2 : 1;
+        return Column(
+          spacing: _spacing,
+          children: [
+            for (var start = 0; start < cards.length; start += columns)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: halfWidth / _minHeightAspectRatio,
                 ),
-          label: s.migraineStatsAverageIntensityLabel,
-        ),
-        _MetricCard(
-          icon: Icons.medication_outlined,
-          accent: AppColors.primary,
-          value: stats.medicationDays.toString(),
-          label: s.migraineStatsMedicationDaysLabel,
-          supporting: s.migraineStatsIntakeCount(stats.medicationIntakeCount),
-        ),
-      ],
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: _spacing,
+                    children: [
+                      for (var i = start; i < start + columns; i++)
+                        Expanded(
+                          child: i < cards.length
+                              ? cards[i]
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -191,6 +233,8 @@ class _MetricCard extends StatelessWidget {
     this.supporting,
   });
 
+  static const double padding = Sizes.p12;
+
   final IconData icon;
   final Color accent;
   final String value;
@@ -203,7 +247,7 @@ class _MetricCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(Sizes.p12),
+        padding: const EdgeInsets.all(padding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

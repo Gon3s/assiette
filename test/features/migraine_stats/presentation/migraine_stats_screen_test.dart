@@ -78,6 +78,46 @@ void main() {
     expect(find.text('Ibuprofène'), findsOneWidget);
     expect(find.textContaining('2 prises'), findsWidgets);
   });
+
+  testWidgets('metric cards grow with large text', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          migraineStatsRepositoryProvider.overrideWithValue(
+            _FakeMigraineStatsRepository(),
+          ),
+        ],
+        child: const MaterialApp(
+          locale: Locale('fr'),
+          localizationsDelegates: [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: [Locale('fr'), Locale('en')],
+          home: MigraineStatsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // An overflow is reported as an exception.
+    expect(tester.takeException(), isNull);
+    final value = tester.getRect(find.text('3h 30min'));
+    final label = tester.getRect(find.text('Durée moyenne'));
+    expect(label.top, greaterThanOrEqualTo(value.bottom));
+    // Too narrow for two columns: the cards are stacked.
+    final firstCard = tester.getRect(find.text('Crises'));
+    final secondCard = tester.getRect(find.text('Jours avec migraine'));
+    expect(secondCard.left, firstCard.left);
+    expect(secondCard.top, greaterThan(firstCard.bottom));
+  });
 }
 
 class _FakeMigraineStatsRepository implements MigraineStatsRepository {
