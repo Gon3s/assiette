@@ -36,10 +36,6 @@ flutter test --no-pub --dart-define=SCREENS=day,settings tool/capture_ui_test.da
 The command fails on a layout overflow, an exception, an unexpected redirect or
 a screen still loading.
 
-Known failure: `migraine-stats-fr-large-text` overflows, because the statistic
-tiles have a fixed height. Any other failure comes from your change. Remove this
-note once the tiles are fixed.
-
 ## 2. Read the captures
 
 Open every capture of the screens you changed, in the three variants. Look for:

@@ -126,58 +126,100 @@ class _StatsBody extends ConsumerWidget {
   }
 }
 
+/// Grid whose rows grow with their tallest card. Falls back from two columns to
+/// one when the text is too large for a value to fit without breaking a word.
 class _MetricsGrid extends StatelessWidget {
   const _MetricsGrid({required this.stats});
+
+  static const double _spacing = Sizes.p8;
+
+  /// Sets the height of a card as long as its content fits.
+  static const double _minHeightAspectRatio = 1.45;
+
+  /// Room for the longest unbreakable value, such as `10.0/10`, relative to its
+  /// font size.
+  static const double _minValueWidthFactor = 3.5;
 
   final MigraineStats stats;
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: Sizes.p8,
-      crossAxisSpacing: Sizes.p8,
-      childAspectRatio: 1.45,
-      children: [
-        _MetricCard(
-          icon: Icons.bolt,
-          accent: AppColors.alert,
-          value: stats.migraineCount.toString(),
-          label: s.migraineStatsCrisesLabel,
-        ),
-        _MetricCard(
-          icon: Icons.calendar_today_outlined,
-          accent: AppColors.warning,
-          value: stats.migraineDays.toString(),
-          label: s.migraineStatsDaysLabel,
-        ),
-        _MetricCard(
-          icon: Icons.schedule,
-          accent: AppColors.primary,
-          value: _formatDuration(s, stats.averageDuration),
-          label: s.migraineStatsAverageDurationLabel,
-        ),
-        _MetricCard(
-          icon: Icons.show_chart,
-          accent: AppColors.turquoise,
-          value: stats.averageMaximumIntensity == null
-              ? s.migraineStatsNotAvailable
-              : s.migraineStatsIntensityValue(
-                  stats.averageMaximumIntensity!.toStringAsFixed(1),
+    final cards = [
+      _MetricCard(
+        icon: Icons.bolt,
+        accent: AppColors.alert,
+        value: stats.migraineCount.toString(),
+        label: s.migraineStatsCrisesLabel,
+      ),
+      _MetricCard(
+        icon: Icons.calendar_today_outlined,
+        accent: AppColors.warning,
+        value: stats.migraineDays.toString(),
+        label: s.migraineStatsDaysLabel,
+      ),
+      _MetricCard(
+        icon: Icons.schedule,
+        accent: AppColors.primary,
+        value: _formatDuration(s, stats.averageDuration),
+        label: s.migraineStatsAverageDurationLabel,
+      ),
+      _MetricCard(
+        icon: Icons.show_chart,
+        accent: AppColors.turquoise,
+        value: stats.averageMaximumIntensity == null
+            ? s.migraineStatsNotAvailable
+            : s.migraineStatsIntensityValue(
+                stats.averageMaximumIntensity!.toStringAsFixed(1),
+              ),
+        label: s.migraineStatsAverageIntensityLabel,
+      ),
+      _MetricCard(
+        icon: Icons.medication_outlined,
+        accent: AppColors.primary,
+        value: stats.medicationDays.toString(),
+        label: s.migraineStatsMedicationDaysLabel,
+        supporting: s.migraineStatsIntakeCount(stats.medicationIntakeCount),
+      ),
+    ];
+
+    final valueFontSize = MediaQuery.textScalerOf(
+      context,
+    ).scale(Theme.of(context).textTheme.headlineSmall?.fontSize ?? 24);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final halfWidth = (constraints.maxWidth - _spacing) / 2;
+        final fitsTwoColumns =
+            halfWidth - _MetricCard.padding * 2 >=
+            valueFontSize * _minValueWidthFactor;
+        final columns = fitsTwoColumns ? 2 : 1;
+        return Column(
+          spacing: _spacing,
+          children: [
+            for (var start = 0; start < cards.length; start += columns)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: halfWidth / _minHeightAspectRatio,
                 ),
-          label: s.migraineStatsAverageIntensityLabel,
-        ),
-        _MetricCard(
-          icon: Icons.medication_outlined,
-          accent: AppColors.primary,
-          value: stats.medicationDays.toString(),
-          label: s.migraineStatsMedicationDaysLabel,
-          supporting: s.migraineStatsIntakeCount(stats.medicationIntakeCount),
-        ),
-      ],
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: _spacing,
+                    children: [
+                      for (var i = start; i < start + columns; i++)
+                        Expanded(
+                          child: i < cards.length
+                              ? cards[i]
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -191,6 +233,8 @@ class _MetricCard extends StatelessWidget {
     this.supporting,
   });
 
+  static const double padding = Sizes.p12;
+
   final IconData icon;
   final Color accent;
   final String value;
@@ -203,7 +247,7 @@ class _MetricCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(Sizes.p12),
+        padding: const EdgeInsets.all(padding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -239,27 +283,76 @@ class _FrequencyCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(Sizes.p16),
-        child: SizedBox(
-          height: 170,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < buckets.length; index++)
-                Expanded(
-                  child: _FrequencyBar(
-                    bucket: buckets[index],
-                    maximum: maxCount,
-                    label: index == 0 || index == buckets.length - 1
-                        ? dateFormat.format(buckets[index].start.toLocal())
-                        : null,
-                    semanticLabel: s.migraineStatsFrequencyBucket(
-                      dateFormat.format(buckets[index].start.toLocal()),
-                      buckets[index].count,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 146,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final bucket in buckets)
+                    Expanded(
+                      child: _FrequencyBar(
+                        bucket: bucket,
+                        maximum: maxCount,
+                        semanticLabel: s.migraineStatsFrequencyBucket(
+                          dateFormat.format(bucket.start.toLocal()),
+                          bucket.count,
+                        ),
+                      ),
                     ),
+                ],
+              ),
+            ),
+            gapH8,
+            _FrequencyDates(
+              barCount: buckets.length,
+              labels: [
+                if (buckets.isNotEmpty)
+                  dateFormat.format(buckets.first.start.toLocal()),
+                if (buckets.length > 1)
+                  dateFormat.format(buckets.last.start.toLocal()),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dates of the first and last bars. Each one is centered under its bar, and
+/// extends towards the middle of the chart when it is wider than the bar.
+class _FrequencyDates extends StatelessWidget {
+  const _FrequencyDates({required this.barCount, required this.labels});
+
+  final int barCount;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall;
+    // The bars already announce their date.
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final label in labels)
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: constraints.maxWidth / barCount,
+                    minHeight: 16,
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: style,
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -271,13 +364,11 @@ class _FrequencyBar extends StatelessWidget {
     required this.bucket,
     required this.maximum,
     required this.semanticLabel,
-    this.label,
   });
 
   final MigraineFrequencyBucket bucket;
   final int maximum;
   final String semanticLabel;
-  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -311,15 +402,6 @@ class _FrequencyBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: Sizes.p8),
-            SizedBox(
-              height: 16,
-              child: Text(
-                label ?? '',
-                maxLines: 1,
-                style: theme.textTheme.labelSmall,
               ),
             ),
           ],
