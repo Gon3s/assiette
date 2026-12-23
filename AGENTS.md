@@ -1,27 +1,31 @@
-# assiette - Project Guide for Codex
+# assiette - Project Guide
 
-> This project was generated from the **flutter_starter_kit** Mason brick.
-> This file gives Codex (and any contributor) the conventions and commands to
-> work effectively in this codebase. Keep it up to date as the project evolves.
+Conventions and commands for coding agents and contributors. Keep this file up
+to date as the project evolves.
 
 ## Project overview
 
 Food · symptoms · environment. Connect the dots.
 
 - **State management:** Riverpod 3 with code generation (`@riverpod`)
-- **Routing:** GoRouter with code generation + redirect guards
-- **Models:** Freezed 3 + `json_serializable`
+- **Routing:** GoRouter, routes written by hand in `lib/routing/app_router.dart`,
+  with redirect guards
+- **Models:** Freezed 4 + `json_serializable`
 - **Architecture:** feature-first (`data` / `domain` / `presentation`)
 
 ## Agent handover
 
-- `AGENTS.md` is the authoritative repository guide for Codex and other
-  compatible agents. Keep `CLAUDE.md` aligned while Claude Code remains in use.
-- Project-specific reusable workflows live in `.agents/skills/`. The copies in
-  `.claude/skills/` are retained only for Claude Code compatibility.
-- Codex startup configuration lives in `.codex/`; it must stay portable,
+- `AGENTS.md` is the only repository guide. `CLAUDE.md` just imports it: never
+  add rules there.
+- Project-specific reusable workflows live in `.agents/skills/`, with an
+  identical copy in `.claude/skills/` for Claude Code. Edit both together. The
+  third-party skills listed in `skills-lock.json` exist only in
+  `.agents/skills/`; do not edit them.
+- Session hooks live in `.codex/` and `.claude/`. They must stay portable,
   repository-local and offline. Do not install tools or modify user-level agent
   configuration from a repository hook.
+- `rtk` is an optional output filter. If it is not on `PATH`, run the same
+  command without the `rtk` prefix.
 - The shared Git pre-commit hook lives in `.githooks/pre-commit`; configure it
   with `git config core.hooksPath .githooks` if the session hook did not run.
 
@@ -45,16 +49,14 @@ Food · symptoms · environment. Connect the dots.
   normally, or add `-Dart` before `run build_runner build` for matching Dart.
   The Windows Git hook uses this wrapper too; it never changes the system PATH.
 
-
-
-
 ## Golden rules
 
 1. **Never hand-write generated files.** Files ending in `.g.dart` and
    `.freezed.dart` are produced by `build_runner`. Edit the source annotated
    file, then re-run the generator.
 2. **Always run code generation after touching annotated files** (providers,
-   Freezed models, routes):
+   Freezed models, Drift tables and DAOs). The generated
+   files are committed:
    ```bash
    dart run build_runner build --delete-conflicting-outputs
    # or keep it running while you work:
@@ -65,8 +67,8 @@ Food · symptoms · environment. Connect the dots.
    `AppStrings.of(context).yourKey`.
 4. **Keep the analyzer clean.** Run `flutter analyze` - this project uses
    `very_good_analysis` (strict lints). Fix warnings/errors before committing.
-5. **Respect the feature-first layering.** UI never talks to Firebase/storage
-   directly - it goes through a repository in `domain` implemented in `data`.
+5. **Respect the feature-first layering.** UI never talks to storage or the
+   network directly - it goes through a repository in `domain` implemented in `data`.
 
 ## Common commands
 
@@ -76,7 +78,7 @@ dart run build_runner build --delete-conflicting-outputs   # code gen
 flutter run -t lib/main_dev.dart                   # run (development)
 flutter run -t lib/main.dart                       # run (production)
 flutter test                                       # run tests
-flutter analyze --no-pub                           # lint (ignorer public_member_api_docs)
+flutter analyze --no-pub                           # lint
 ```
 
 ## Drift (SQLite local)
@@ -84,7 +86,7 @@ flutter analyze --no-pub                           # lint (ignorer public_member
 - Tables → `lib/data/db/tables/` (schéma déclaré dans `lib/data/db/app_database.dart`, `schemaVersion`)
 - DAOs → `lib/data/daos/`
 - Migrations : incrémenter `schemaVersion` + `MigrationStrategy` (`onUpgrade`)
-- Seed système → inline dans `AppDatabase._seedSystemTags()` (`lib/data/db/app_database.dart`) - tags système, ne pas modifier sans US dédiée
+- Tags : créés par l'utilisateur, aucun tag système prérempli
 - `.g.dart` : jamais à la main - `build_runner` uniquement
 
 ## Architecture & conventions
@@ -106,16 +108,9 @@ lib/
     └── presentation/<screen>/  # screen widget + Riverpod controller
 ```
 
-### Adding a new feature
+### Adding a feature, a table or a string
 
-1. Create `lib/features/<feature>/{data,domain,presentation}/`.
-2. Define the model with Freezed in `domain/` (remember: `abstract class`).
-3. Define a repository **contract** (abstract class) in `domain/` and a
-   `@riverpod` provider returning it.
-4. Implement the repository in `data/`.
-5. Build the screen + a `@riverpod` controller in `presentation/<screen>/`.
-6. Register the route in `lib/routing/app_router.dart`.
-7. Run `build_runner`.
+Follow the matching project skill: `new-feature`, `new-dao` or `add-string`.
 
 ### Riverpod 3.x notes (important)
 
@@ -129,7 +124,7 @@ lib/
   state = await AsyncValue.guard(() async { /* work */ });
   ```
 
-### Freezed 3.x notes
+### Freezed notes
 
 - Data classes that use `with _$X` **must be declared `abstract`**:
   ```dart
@@ -181,7 +176,6 @@ lib/
 
 Format : `type(scope): message` - anglais, impératif, ≤72 car.
 Scopes : `db`, `feature/<name>`, `routing`, `ui`, `i18n`, `deps`, `config`
-Utiliser `/caveman-commit` pour générer le message.
 
 ## Before you commit
 
@@ -195,11 +189,22 @@ Bypass volontaire pour un commit WIP : `SKIP_GATE=1 git commit ...`.
 Gate obligatoire (dans cet ordre) :
 ```bash
 dart run build_runner build --delete-conflicting-outputs  # si fichiers annotés modifiés
-flutter analyze --no-pub   # zéro erreur/warning hors public_member_api_docs
+flutter analyze --no-pub   # zéro erreur/warning
 flutter test               # doit passer
 ```
 - [ ] Aucune string UI hardcodée
+- [ ] Écran, widget, thème ou texte modifié : skill `verify` suivi, captures relues
 - [ ] Page Notion de l'US mise à jour (status + hash commit)
+
+## Merge et publication
+
+`main` est protégée : passer par une PR, avec `Flutter quality gate` et
+`Dependency automation policy` au vert.
+
+- Un merge sur `main` remplace l'APK de debug public (release `dev-latest`) et
+  republie le site GitHub Pages (`docs/`).
+- La publication sur le Play Store est un workflow manuel : ne la lancer que sur
+  demande explicite.
 
 ## Notion - suivi des US
 

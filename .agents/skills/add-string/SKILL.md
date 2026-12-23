@@ -18,9 +18,8 @@ most common source of analyzer/runtime breakage in this project (see commit
    don't create a duplicate.
 
 2. **Pick the right section.** `app_strings.dart` is organized by feature
-   comment (`// Common`, `// Home`, `// Day view`, `// Meal entry`,
-   `// Favorites`, `// Symptom entry`, `// Sleep entry`, `// Settings`,
-   `// Onboarding`). Add the new getter under the matching section, or a new
+   comment (`// Common`, `// Day view`, `// Meal entry`, `// Settings`...).
+   Add the new getter under the matching section, or a new
    `// <Feature>` section if this is for a brand-new feature.
 
 3. **Add the same getter to all three files in the same edit pass**, in the

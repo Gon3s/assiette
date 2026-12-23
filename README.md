@@ -252,8 +252,8 @@ Le projet suit un backlog d'user stories. Avant tout commit :
 Format des commits : `type(scope): message` (anglais, impératif, ≤ 72
 caractères) — ex. `feat(feature/day_view): add day navigation`.
 
-Les conventions détaillées du projet sont dans [AGENTS.md](AGENTS.md). Le
-fichier [CLAUDE.md](CLAUDE.md) reste disponible pour les sessions Claude Code.
+Les conventions détaillées du projet sont dans [AGENTS.md](AGENTS.md), que
+[CLAUDE.md](CLAUDE.md) importe pour les sessions Claude Code.
 
 Les mises à jour des dépendances sont proposées chaque semaine par Dependabot.
 Les règles de revue et de fusion automatique, ainsi que l'inventaire initial,
