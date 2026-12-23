@@ -20,8 +20,7 @@ earlier one.
    Fail condition: any conflicting-output prompt not auto-resolved, or a
    generator error. Report the offending file and stop.
 
-2. **Analyzer** — must be zero errors/warnings (info-level
-   `public_member_api_docs` is explicitly tolerated per `analysis_options.yaml`):
+2. **Analyzer** — must be zero errors/warnings:
    ```bash
    rtk flutter analyze --no-pub
    ```
@@ -45,6 +44,8 @@ earlier one.
 4. **Checklist** (manual, not a command):
    - [ ] No hardcoded UI string was introduced (`AppStrings.of(context)` used
      for all new user-facing text — see the `add-string` skill).
+   - [ ] Screen, widget, theme or text changed: `verify` skill followed and
+     captures read.
    - [ ] Notion US page updated (status + short commit hash) — reminder only,
      do this after the commit exists.
 

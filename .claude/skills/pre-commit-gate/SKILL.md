@@ -5,7 +5,7 @@ description: Run this project's mandatory pre-commit gate (build_runner, flutter
 
 # Pre-commit gate
 
-`CLAUDE.md` requires this exact sequence before any commit. Run it in order
+`AGENTS.md` requires this exact sequence before any commit. Run it in order
 and stop at the first failure — don't run later steps on top of a broken
 earlier one.
 
@@ -20,8 +20,7 @@ earlier one.
    Fail condition: any conflicting-output prompt not auto-resolved, or a
    generator error. Report the offending file and stop.
 
-2. **Analyzer** — must be zero errors/warnings (info-level
-   `public_member_api_docs` is explicitly tolerated per `analysis_options.yaml`):
+2. **Analyzer** — must be zero errors/warnings:
    ```bash
    rtk flutter analyze --no-pub
    ```
@@ -37,7 +36,7 @@ earlier one.
 
    Sandbox-only caveat: if `flutter test` fails with
    `Bad state: Hash of downloaded file libsqlite3...`, this is the known
-   sandbox network restriction documented in `CLAUDE.md` — apply the
+   sandbox network restriction documented in `AGENTS.md` — apply the
    temporary `pubspec.yaml` `hooks.user_defines.sqlite3.source: system`
    override, re-run `flutter pub get`, run tests, then **revert the
    pubspec change before finishing** (never commit it).
@@ -45,6 +44,8 @@ earlier one.
 4. **Checklist** (manual, not a command):
    - [ ] No hardcoded UI string was introduced (`AppStrings.of(context)` used
      for all new user-facing text — see the `add-string` skill).
+   - [ ] Screen, widget, theme or text changed: `verify` skill followed and
+     captures read.
    - [ ] Notion US page updated (status + short commit hash) — reminder only,
      do this after the commit exists.
 

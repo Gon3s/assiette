@@ -18,7 +18,7 @@ for the feature name (snake_case) if not provided.
    ```
 
 2. **Domain — model** (`lib/features/<feature>/domain/<model>.dart`).
-   Use Freezed 3.x — the class MUST be `abstract`:
+   Use Freezed 4.x — the class MUST be `abstract`:
    ```dart
    import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -53,7 +53,7 @@ for the feature name (snake_case) if not provided.
 
 4. **Data — implementation** (`data/<feature>_repository_impl.dart`).
    Implement the contract. This is the only layer that touches
-   storage/network/Firebase.
+   storage or the network.
 
 5. **Presentation — controller** (`presentation/<screen>/<screen>_controller.dart`).
    Use an async controller with `AsyncValue.guard`:
@@ -96,5 +96,5 @@ for the feature name (snake_case) if not provided.
 ## Reminders
 
 - Never edit `.g.dart` / `.freezed.dart` files by hand.
-- Keep UI free of direct Firebase/storage calls — always go through a repository.
+- Keep UI free of direct storage/network calls — always go through a repository.
 - Mirror the new structure under `test/` and cover the controller.

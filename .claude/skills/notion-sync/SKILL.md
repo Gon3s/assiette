@@ -5,7 +5,7 @@ description: Update the Notion US (user story) page after finishing work in this
 
 # Notion US sync
 
-`CLAUDE.md` requires every delivered US to be marked `Done` in Notion with
+`AGENTS.md` requires every delivered US to be marked `Done` in Notion with
 the short commit hash in the notes, and blockers noted if any. This used to
 be a passive text reminder on session stop; use this skill to actually do it
 instead of leaving it to the user.
@@ -38,7 +38,7 @@ done (user says so, or you just committed the last piece of a tracked US).
    - Append the short commit hash to the page's notes — don't overwrite
      existing notes content, add to it.
    - If the user mentioned any blocker or caveat during the work, note it
-     here too (per `CLAUDE.md`: "Noter blocages éventuels").
+     here too (per `AGENTS.md`: "Noter blocages éventuels").
 
 5. **Report back** which page was updated and with what hash — one line.
 

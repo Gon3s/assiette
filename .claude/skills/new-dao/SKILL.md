@@ -30,8 +30,9 @@ its columns if not provided.
      Set<Column<Object>> get primaryKey => {id};
    }
    ```
-   - Use soft delete (`deletedAt` nullable, never a hard `DELETE`) unless the
-     user explicitly asks otherwise — every existing table follows this.
+   - Use soft delete (`deletedAt` nullable, never a hard `DELETE`) for journal
+     data the user enters, unless they explicitly ask otherwise. Link tables,
+     settings and weather snapshots have no `deletedAt`.
    - Add `@TableIndex(name: 'idx_<table>_<col>', columns: {#col})` for any
      column that will be filtered/ordered on (timestamp-like columns
      especially — see `symptoms_table.dart`).
@@ -101,5 +102,4 @@ its columns if not provided.
 - Never edit `.g.dart` files by hand.
 - Never modify an existing table's columns without a migration bump —
   Drift will refuse to run against a mismatched on-disk schema.
-- The system tag seed lives inline in `AppDatabase._seedSystemTags()` —
-  don't touch it unless the task is specifically about seed tags.
+- Do not seed default tags: they are created by the user.
