@@ -283,27 +283,76 @@ class _FrequencyCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(Sizes.p16),
-        child: SizedBox(
-          height: 170,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < buckets.length; index++)
-                Expanded(
-                  child: _FrequencyBar(
-                    bucket: buckets[index],
-                    maximum: maxCount,
-                    label: index == 0 || index == buckets.length - 1
-                        ? dateFormat.format(buckets[index].start.toLocal())
-                        : null,
-                    semanticLabel: s.migraineStatsFrequencyBucket(
-                      dateFormat.format(buckets[index].start.toLocal()),
-                      buckets[index].count,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 146,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final bucket in buckets)
+                    Expanded(
+                      child: _FrequencyBar(
+                        bucket: bucket,
+                        maximum: maxCount,
+                        semanticLabel: s.migraineStatsFrequencyBucket(
+                          dateFormat.format(bucket.start.toLocal()),
+                          bucket.count,
+                        ),
+                      ),
                     ),
+                ],
+              ),
+            ),
+            gapH8,
+            _FrequencyDates(
+              barCount: buckets.length,
+              labels: [
+                if (buckets.isNotEmpty)
+                  dateFormat.format(buckets.first.start.toLocal()),
+                if (buckets.length > 1)
+                  dateFormat.format(buckets.last.start.toLocal()),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dates of the first and last bars. Each one is centered under its bar, and
+/// extends towards the middle of the chart when it is wider than the bar.
+class _FrequencyDates extends StatelessWidget {
+  const _FrequencyDates({required this.barCount, required this.labels});
+
+  final int barCount;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall;
+    // The bars already announce their date.
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final label in labels)
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: constraints.maxWidth / barCount,
+                    minHeight: 16,
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: style,
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -315,13 +364,11 @@ class _FrequencyBar extends StatelessWidget {
     required this.bucket,
     required this.maximum,
     required this.semanticLabel,
-    this.label,
   });
 
   final MigraineFrequencyBucket bucket;
   final int maximum;
   final String semanticLabel;
-  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -355,15 +402,6 @@ class _FrequencyBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: Sizes.p8),
-            SizedBox(
-              height: 16,
-              child: Text(
-                label ?? '',
-                maxLines: 1,
-                style: theme.textTheme.labelSmall,
               ),
             ),
           ],

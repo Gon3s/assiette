@@ -3,6 +3,7 @@ import 'package:assiette/features/migraine_stats/domain/migraine_stats_repositor
 import 'package:assiette/features/migraine_stats/presentation/migraine_stats_screen.dart';
 import 'package:assiette/routing/app_router.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -118,9 +119,52 @@ void main() {
     expect(secondCard.left, firstCard.left);
     expect(secondCard.top, greaterThan(firstCard.bottom));
   });
+
+  testWidgets('chart dates are not cut off with large text', (tester) async {
+    tester.view.physicalSize = const Size(360, 3000);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          migraineStatsRepositoryProvider.overrideWithValue(
+            _FakeMigraineStatsRepository(
+              frequency: [
+                for (var month = 1; month <= 12; month++)
+                  MigraineFrequencyBucket(
+                    start: DateTime(2026, month, 15),
+                    end: DateTime(2026, month + 1, 15),
+                    count: 1,
+                  ),
+              ],
+            ),
+          ),
+        ],
+        child: const MaterialApp(home: MigraineStatsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final date in ['Jan 15', 'Dec 15']) {
+      final text = tester.renderObject<RenderParagraph>(find.text(date));
+      final lineWidth = text.getMaxIntrinsicWidth(double.infinity);
+      expect(text.size.width, greaterThanOrEqualTo(lineWidth));
+      expect(
+        text.size.height,
+        greaterThanOrEqualTo(text.getMinIntrinsicHeight(lineWidth)),
+      );
+    }
+  });
 }
 
 class _FakeMigraineStatsRepository implements MigraineStatsRepository {
+  _FakeMigraineStatsRepository({this.frequency});
+
+  final List<MigraineFrequencyBucket>? frequency;
+
   @override
   Future<MigraineStats> load(MigraineStatsPeriod period, DateTime now) async =>
       MigraineStats(
@@ -132,13 +176,15 @@ class _FakeMigraineStatsRepository implements MigraineStatsRepository {
         averageMaximumIntensity: 7.5,
         medicationIntakeCount: 2,
         medicationDays: 1,
-        frequency: [
-          MigraineFrequencyBucket(
-            start: now.subtract(const Duration(days: 7)),
-            end: now,
-            count: 3,
-          ),
-        ],
+        frequency:
+            frequency ??
+            [
+              MigraineFrequencyBucket(
+                start: now.subtract(const Duration(days: 7)),
+                end: now,
+                count: 3,
+              ),
+            ],
         medications: const [
           MedicationStats(
             name: 'Ibuprofène',
